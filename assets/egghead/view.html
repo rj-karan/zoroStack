@@ -15,14 +15,14 @@ const canvas=document.querySelector('#c');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputColorSpace=T.SRGBColorSpace;
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();scene.fog=new T.Fog(0xbfe0f0,900,2600);
 const camera=new T.PerspectiveCamera(45,1,.1,6000);
 
 // sky gradient
-const sky=new T.Mesh(new T.SphereGeometry(2000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
- uniforms:{top:{value:new T.Color(0x2f8fe0)},bot:{value:new T.Color(0xcfeaf7)}},
+const sky=new T.Mesh(new T.SphereGeometry(3000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+ uniforms:{top:{value:new T.Color(0x1b63c4)},bot:{value:new T.Color(0xe8f3fb)}},
  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
  fragmentShader:'uniform vec3 top,bot;varying vec3 p;void main(){float h=clamp(.5+normalize(p).y,0.,1.);gl_FragColor=vec4(mix(bot,top,h),1.);}'}));
 scene.add(sky);
@@ -32,7 +32,7 @@ const pmrem=new T.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
 try{scene.environmentIntensity=0.35;}catch(e){}
 scene.add(new T.HemisphereLight(0xcfe8ff,0x4a5f52,.45));
-const sun=new T.DirectionalLight(0xfff1dc,3.4);sun.position.set(-160,260,150);
+const sun=new T.DirectionalLight(0xffe9c6,3.8);sun.position.set(-240,230,120);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 const sc=sun.shadow.camera;sc.left=-620;sc.right=620;sc.top=620;sc.bottom=-620;sc.near=1;sc.far=1600;
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=1.2;scene.add(sun);
