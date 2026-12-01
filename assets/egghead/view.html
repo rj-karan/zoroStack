@@ -41,7 +41,7 @@ const sea=new T.Mesh(new T.CircleGeometry(1500,96).rotateX(-Math.PI/2),
 sea.position.y=-0.2;sea.receiveShadow=true;scene.add(sea);
 
 let target=new T.Vector3(),radius=160;
-new GLTFLoader().load('./egghead-island.glb',g=>{
+new GLTFLoader().load('./egghead-island.glb?v=8',g=>{
  const m=g.scene;scene.add(m);
  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  const box=new T.Box3().setFromObject(m);box.getCenter(target);
@@ -58,14 +58,14 @@ const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}';
 const uv='vec2 uv=gl_FragCoord.xy/res;';
 function pass(frag,uni){return new T.ShaderMaterial({uniforms:uni,vertexShader:VS,fragmentShader:frag});}
 const U={res:{value:new T.Vector2()},texel:{value:new T.Vector2()}};
-const brightM=pass(`uniform sampler2D tS;uniform vec2 res;uniform float thr;void main(){${uv}vec3 c=texture2D(tS,uv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float f=max(0.,l-thr);gl_FragColor=vec4(c*f/max(l,1e-4),1.);}`,{tS:{value:sceneRT.texture},res:U.res,thr:{value:1.0}});
+const brightM=pass(`uniform sampler2D tS;uniform vec2 res;uniform float thr;void main(){${uv}vec3 c=texture2D(tS,uv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float f=max(0.,l-thr);gl_FragColor=vec4(c*f/max(l,1e-4),1.);}`,{tS:{value:sceneRT.texture},res:U.res,thr:{value:1.6}});
 const blurM=pass(`uniform sampler2D tS;uniform vec2 res;uniform vec2 dir;void main(){${uv}vec2 t=dir/res;vec3 s=texture2D(tS,uv).rgb*0.227;
  s+=texture2D(tS,uv+t*1.3846).rgb*0.316;s+=texture2D(tS,uv-t*1.3846).rgb*0.316;
  s+=texture2D(tS,uv+t*3.2308).rgb*0.070;s+=texture2D(tS,uv-t*3.2308).rgb*0.070;gl_FragColor=vec4(s,1.);}`,{tS:{value:null},res:U.res,dir:{value:new T.Vector2()}});
 const compM=pass(`uniform sampler2D tS;uniform sampler2D tB;uniform vec2 res;uniform float str;
  vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
  void main(){${uv}vec3 c=texture2D(tS,uv).rgb+texture2D(tB,uv).rgb*str;c=aces(c*1.15);
- c=pow(c,vec3(1./2.2));gl_FragColor=vec4(c,1.);}`,{tS:{value:sceneRT.texture},tB:{value:blurA.texture},res:U.res,str:{value:1.1}});
+ c=pow(c,vec3(1./2.2));gl_FragColor=vec4(c,1.);}`,{tS:{value:sceneRT.texture},tB:{value:blurA.texture},res:U.res,str:{value:0.5}});
 
 function drawQuad(mat,targetRT){quad.material=mat;renderer.setRenderTarget(targetRT||null);renderer.render(fsScene,fsCam);}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();

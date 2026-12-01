@@ -1,11 +1,13 @@
-"""Egghead - Phase 4: BIG island with a vast dense megacity plateau (~10x area),
-mountains/forest ring at the coast. Punk Records dominates the centre. Modifier-free.
-Run: blender -b -P egghead_p4.py"""
+"""Egghead - faithful composition from anime reference:
+small rocky-cliff jungle island + colorful retro town (PUNK flask, VEGA sign,
+saucers) -> giant cloud column -> egg-shaped Punk Records on top of the cloud,
+marine ships on the sea. Real zip building models instanced (colored).
+Run: blender -b -P build.py"""
 import bpy, math, bmesh, random
 from mathutils import Vector, noise as N
 OUT="/home/rj/zoroStack/assets/egghead"; tau=math.tau
 bpy.ops.wm.read_factory_settings(use_empty=True); scene=bpy.context.scene
-random.seed(21)
+random.seed(7)
 
 def mat(n,base,rough=.8,metal=0.,emit=None,es=0.):
     m=bpy.data.materials.new(n);m.use_nodes=True;b=m.node_tree.nodes["Principled BSDF"]
@@ -18,198 +20,178 @@ def put(o,m,smooth=False):
     if smooth:
         for p in o.data.polygons:p.use_smooth=True
     return o
-def cyl(r,d,loc,v=18):
+def cyl(r,d,loc,v=20):
     bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d,location=loc);return bpy.context.object
-def sph(r,loc,seg=40,ring=26):
+def sph(r,loc,seg=32,ring=20):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=ring,radius=r,location=loc);return bpy.context.object
 def box(sx,sy,sz,loc):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.scale=(sx,sy,sz);return o
+def cone(r,d,loc,v=10):
+    bpy.ops.mesh.primitive_cone_add(vertices=v,radius1=r,depth=d,location=loc);return bpy.context.object
 def ss(a,b,x):
     if x<=a:return 0.0
     if x>=b:return 1.0
     t=(x-a)/(b-a);return t*t*(3-2*t)
 
-R=430; PLAT=250; Z=10
-def elev(x,y):
-    r=math.hypot(x,y); mask=1-ss(R*0.6,R,r)
-    if r<PLAT: return Z + N.noise(Vector((x*.04,y*.04,0)))*0.5
-    p=Vector((x*.009,y*.009,1.3))
-    ang=math.atan2(y,x)
-    mtn=max(0.0, 0.5+0.5*math.cos(ang-2.3))**2        # mountains concentrated to the NW
-    base=N.fractal(p,1.0,2.0,6); ridg=(1-abs(N.turbulence(p*0.7,5,False)))
-    h=base*15 + (ridg**2)*82*mtn*ss(PLAT,R*0.72,r) + N.noise(p*2.2)*6   # rolling plains + arc mountains
-    h=h*mask - (1-mask)*40
-    if r<PLAT+45:
-        k=ss(PLAT,PLAT+45,r); h=Z*(1-k)+h*k
-    return h
+# ---------- palette ----------
+PASTEL=[mat("P_teal",(0.45,0.80,0.74),.6),mat("P_pink",(0.95,0.62,0.76),.6),
+        mat("P_yellow",(0.97,0.83,0.40),.6),mat("P_mint",(0.70,0.90,0.72),.6),
+        mat("P_lav",(0.72,0.66,0.92),.6),mat("P_sky",(0.58,0.80,0.96),.6),
+        mat("P_cream",(0.96,0.93,0.85),.6),mat("P_coral",(0.98,0.70,0.52),.6)]
+M_green=mat("Green",(0.20,0.52,0.20),.9);M_green2=mat("Green2",(0.14,0.42,0.17),.9)
+M_rock=mat("Rock",(0.40,0.33,0.26),.95);M_sand=mat("Sand",(0.84,0.76,0.55),.9)
+M_ocean=mat("Ocean",(0.08,0.42,0.60),.1)
+M_trunk=mat("Trunk",(0.42,0.28,0.15),.9);M_frond=mat("Frond",(0.16,0.46,0.18),.8)
+M_purple=mat("Purple",(0.42,0.26,0.62),.4,.1);M_glass=mat("Glass",(0.45,0.78,0.95),.15,.2,emit=(0.4,0.7,1),es=2)
+M_cloud=mat("Cloud",(0.97,0.98,1.0),.95);M_grey=mat("TechGrey",(0.55,0.58,0.63),.5,.4)
+M_eggwhite=mat("EggWhite",(0.95,0.96,0.98),.3,.15);M_eggpink=mat("EggPink",(0.96,0.55,0.78),.5)
+M_vega=mat("Vega",(0.2,0.85,0.75),.3,0,emit=(0.3,0.9,0.8),es=5)
+M_saucer=mat("Saucer",(0.97,0.6,0.3),.4,.3);M_saucerW=mat("SaucerW",(0.95,0.96,0.98),.3,.2)
+M_hull=mat("Hull",(0.45,0.28,0.14),.8);M_sail=mat("Sail",(0.96,0.93,0.86),.9)
 
-# ---------- terrain ----------
-S=2*R; NDIV=230
-bpy.ops.mesh.primitive_grid_add(x_subdivisions=NDIV,y_subdivisions=NDIV,size=S,location=(0,0,0))
-land=bpy.context.object; land.name="Island"; me=land.data
-bm=bmesh.new(); bm.from_mesh(me)
-for v in bm.verts: v.co.z=elev(v.co.x,v.co.y)
-bm.normal_update()
-cols=[mat("Deep",(0.06,0.14,0.2),.6),mat("Sand",(0.82,0.74,0.52),.9),
-      mat("Plaza",(0.55,0.58,0.63),.8),mat("Grass",(0.22,0.45,0.18),.9),
-      mat("Rock",(0.33,0.31,0.29),.95),mat("Snow",(0.9,0.93,0.97),.7)]
-for c in cols: me.materials.append(c)
-bm.faces.ensure_lookup_table()
-for f in bm.faces:
-    z=sum(v.co.z for v in f.verts)/len(f.verts)
-    r=math.hypot(*[sum(v.co[i] for v in f.verts)/len(f.verts) for i in (0,1)])
-    if r<PLAT and z>2: i=2            # city plaza ground = paved grey
-    elif z<-1:i=0
-    elif z<3:i=1
-    elif z<22:i=3
-    elif z<48:i=4
-    else:i=5
-    f.material_index=i
-bm.to_mesh(me); bm.free()
-for p in me.polygons: p.use_smooth=True
+R_TOP=150; R_BASE=188; GZ=12   # green-top radius, cliff base, town ground height
+def elev(x,y):
+    r=math.hypot(x,y)
+    if r<R_TOP:                                   # green jungle top, gentle hills
+        return GZ + N.fractal(Vector((x*.012,y*.012,0)),1.0,2.0,5)*7 + 3
+    if r<R_BASE:                                   # steep rocky cliff down to sea
+        k=ss(R_TOP,R_BASE,r);return (GZ+3)*(1-k) - 34*k
+    return -34
 
 # ---------- ocean ----------
-bpy.ops.mesh.primitive_circle_add(vertices=120,radius=1500,fill_type='NGON',location=(0,0,0))
-put(bpy.context.object,mat("Ocean",(0.03,0.20,0.32),.10)).name="Ocean"
+bpy.ops.mesh.primitive_circle_add(vertices=120,radius=1600,fill_type='NGON',location=(0,0,0))
+put(bpy.context.object,M_ocean).name="Ocean"
 
-# ---------- materials for city ----------
-M_white=mat("White",(0.90,0.93,0.97),.3,.2);M_silver=mat("Silver",(0.70,0.76,0.84),.3,.7)
-M_dark=mat("DarkMetal",(0.16,0.20,0.3),.4,.8);M_blue=mat("BlueMetal",(0.30,0.45,0.66),.35,.6)
-M_glow=mat("Glow",(0.3,0.80,1),.3,0,emit=(0.3,0.80,1),es=10)
-M_glass=mat("Glass",(0.35,0.66,0.98),.1,.3,emit=(0.3,0.7,1),es=5)
-M_win=mat("Win",(0.9,0.95,0.6),.2,.2,emit=(1,0.95,0.6),es=3)
-BODY=[M_white,M_silver,M_dark,M_blue]
+# ---------- island terrain ----------
+S=2*R_BASE+40; NDIV=200
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=NDIV,y_subdivisions=NDIV,size=S,location=(0,0,0))
+land=bpy.context.object;land.name="Island";me=land.data
+bm=bmesh.new();bm.from_mesh(me)
+for v in bm.verts: v.co.z=elev(v.co.x,v.co.y)
+bm.normal_update()
+for mm in [M_green,M_rock,M_sand,M_green2]: me.materials.append(mm)
+bm.faces.ensure_lookup_table()
+for f in bm.faces:
+    cx=sum(v.co.x for v in f.verts)/len(f.verts);cy=sum(v.co.y for v in f.verts)/len(f.verts)
+    z=sum(v.co.z for v in f.verts)/len(f.verts);r=math.hypot(cx,cy)
+    f.material_index = 2 if (z<2 and z>-6) else (1 if r>R_TOP-4 else (3 if N.noise(Vector((cx*.05,cy*.05,0)))>0.1 else 0))
+bm.to_mesh(me);bm.free()
+for p in me.polygons:p.use_smooth=True
 
-# ================= PUNK RECORDS (centre, dominant) =================
-put(cyl(14,70,(0,0,Z+35),v=28),M_silver).name="PR_Trunk"
-sau=sph(60,(0,0,Z+72));sau.scale=(1,1,.32);put(sau,M_white,True).name="PR_Saucer"
-put(cyl(60,5,(0,0,Z+62),v=56),M_dark)
-bpy.ops.mesh.primitive_torus_add(major_radius=60,minor_radius=1.1,location=(0,0,Z+66));put(bpy.context.object,M_glow)
-put(cyl(2.5,26,(0,0,Z+98),v=10),M_silver); put(sph(4,(0,0,Z+114)),M_glow,True)
-put(cyl(40,4,(0,0,Z+42),v=56),M_dark)
-SAT=[mat(f"Sat{i}",c,.35,.3,emit=c,es=3) for i,c in enumerate(
-    [(1,.8,.2),(1,.3,.3),(.3,.6,1),(.3,.9,.4),(1,.45,.85),(.7,.4,1)])]
-for i in range(6):
-    a=i/6*tau;x,y=math.cos(a)*32,math.sin(a)*32
-    put(cyl(9,8,(x,y,Z+46),v=18),M_silver)
-    d=sph(9,(x,y,Z+52),seg=20,ring=14);d.scale=(1,1,.8);put(d,SAT[i],True)
+# ---------- palms + jungle (dense) ----------
+def palm(x,y,z,sc=1.0):
+    put(cyl(0.8*sc,16*sc,(x,y,z+8*sc),v=6),M_trunk)
+    for i in range(6):
+        a=i/6*tau
+        f=box(7*sc,1.4*sc,0.5*sc,(x+math.cos(a)*5*sc,y+math.sin(a)*5*sc,z+15*sc))
+        f.rotation_euler=(0,math.radians(18),a);put(f,M_frond)
+pl=0;tries=0
+while pl<150 and tries<3000:
+    tries+=1;x=random.uniform(-R_TOP,R_TOP);y=random.uniform(-R_TOP,R_TOP);r=math.hypot(x,y)
+    if r>R_TOP-6 or r<58: continue
+    palm(x,y,elev(x,y),random.uniform(.8,1.5));pl+=1
 
-# ================= DENSE MEGACITY (radial rings) =================
-def tower(x,y,h,w):
-    put(box(w,w*random.uniform(.8,1.3),h,(x,y,Z+h/2)),random.choice(BODY))
-    put(box(w*0.46,w*1.04,h*0.78,(x,y,Z+h/2)),random.choice([M_glass,M_win]))  # lit windows
-    if random.random()<0.25:
-        put(cyl(w*0.3,3,(x,y,Z+h+1.5),v=8),M_glow)                              # rooftop beacon
-count=0
-rr=70
-while rr<PLAT-12:
-    n=max(6,int(tau*rr/16))
+# ---------- import REAL buildings as colorful instanced prototypes ----------
+FBX=f"{OUT}/extern/opbuildings/src/EggHeadArc_Asset_Building/source/EggHeadArc_Building_Asset1.fbx"
+import os
+PROTOS=[]
+if os.path.exists(FBX):
+    _b=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=FBX)
+    for o in [o for o in bpy.data.objects if o not in _b]:
+        if o.type!='MESH' or 'Plane' in o.name or 'Tree' in o.name or len(o.data.vertices)>7000:
+            bpy.data.objects.remove(o,do_unlink=True);continue
+        bpy.context.view_layer.objects.active=o;o.select_set(True)
+        bpy.ops.object.transform_apply(location=True,rotation=True,scale=True);o.select_set(False)
+        vs=o.data.vertices;zs=[v.co.z for v in vs]
+        cx=(min(v.co.x for v in vs)+max(v.co.x for v in vs))/2;cy=(min(v.co.y for v in vs)+max(v.co.y for v in vs))/2;mz=min(zs)
+        for v in vs:v.co.x-=cx;v.co.y-=cy;v.co.z-=mz
+        o.data.update();o["nh"]=max(zs)-mz
+        o.data.materials.clear();o.data.materials.append(random.choice(PASTEL))
+        for p in o.data.polygons:p.use_smooth=True
+        PROTOS.append(o)
+print("PROTOS",len(PROTOS))
+
+# ---------- colorful central TOWN (r < 55) ----------
+def building(x,y,h):
+    if PROTOS:
+        p=random.choice(PROTOS);inst=bpy.data.objects.new("B%d"%random.randint(0,1<<30),p.data)
+        scene.collection.objects.link(inst);sc=h/max(1.0,p["nh"])
+        inst.scale=(sc*random.uniform(.8,1.2),sc*random.uniform(.8,1.2),sc)
+        inst.rotation_euler=(0,0,random.uniform(0,tau));inst.location=(x,y,GZ)
+    else:
+        put(box(6,6,h,(x,y,GZ+h/2)),random.choice(PASTEL))
+def dome(x,y,r,c):
+    d=sph(r,(x,y,GZ+r*0.2),seg=24,ring=14);d.scale=(1,1,0.7);put(d,c,True)
+    put(cyl(r*1.05,2,(x,y,GZ+1),v=24),M_grey)
+nb=0
+for ring_r in (16,26,38,50):
+    n=int(tau*ring_r/12)
     for k in range(n):
-        if random.random()<0.28: continue
-        a=k/n*tau + random.uniform(-0.12,0.12)
-        d=rr*random.uniform(0.92,1.06)
+        if random.random()<0.25: continue
+        a=k/n*tau+random.uniform(-.1,.1);d=ring_r*random.uniform(.9,1.08)
         x,y=math.cos(a)*d,math.sin(a)*d
-        if math.hypot(x,y)<66: continue          # keep Punk Records clear
-        centerness=1-math.hypot(x,y)/PLAT
-        h=random.uniform(10,28)+centerness*random.uniform(25,95)
-        w=random.uniform(3,7.5)
-        tower(x,y,h,w); count+=1
-    rr+=random.uniform(15,21)
-# a few mega landmarks + elevated ring-roads
-for (lx,ly,lr) in [(150,40,34),(-120,90,30),(60,-170,40),(-160,-120,28)]:
-    eh=elev(lx,ly)
-    g=sph(lr,(lx,ly,Z+lr*0.6),seg=36,ring=22);g.scale=(1,1,.7);put(g,M_white,True)
-    bpy.ops.mesh.primitive_torus_add(major_radius=lr,minor_radius=1.2,location=(lx,ly,Z+lr*0.55));put(bpy.context.object,M_glow)
-for ring_r in (120,190):
-    bpy.ops.mesh.primitive_torus_add(major_radius=ring_r,minor_radius=1.6,
-        major_segments=96,minor_segments=8,location=(0,0,Z+20));put(bpy.context.object,M_glow)
-# Labophase egg landmark inside city
-ex,ey=190,-60; eh=elev(ex,ey)
-egg=sph(26,(ex,ey,Z+30),seg=44,ring=34);egg.scale=(1,1,1.3);put(egg,M_white,True).name="Labophase_Egg"
-bpy.ops.mesh.primitive_torus_add(major_radius=26,minor_radius=1.2,location=(ex,ey,Z+34));put(bpy.context.object,M_glow)
-put(cyl(28,12,(ex,ey,Z+6),v=40),M_silver)
+        if random.random()<0.4: dome(x,y,random.uniform(4,8),random.choice(PASTEL))
+        else: building(x,y,random.uniform(12,30));nb+=1
+# VEGA disc sign
+vg=cyl(11,2,(26,-16,GZ+16),v=40);vg.rotation_euler=(math.radians(90),0,0);put(vg,M_vega)
+# flying saucers above town
+for (sx,sy,sz) in [(-40,30,70),(45,20,80),(0,-48,64)]:
+    s=sph(10,(sx,sy,sz),seg=24,ring=12);s.scale=(1,1,.4);put(s,M_saucer,True)
+    put(sph(5,(sx,sy,sz+3),seg=20,ring=10),M_saucerW,True)
+    bpy.ops.mesh.primitive_torus_add(major_radius=11,minor_radius=0.8,location=(sx,sy,sz-1));put(bpy.context.object,M_grey)
 
-# ---------- trees on the mountain/forest ring ----------
-Mtrunk=mat("Trunk",(0.25,0.17,0.10),.9); Mleaf=mat("Leaf",(0.10,0.34,0.14),.85)
-placed=0;tries=0
-while placed<120 and tries<2500:
-    tries+=1
-    x=random.uniform(-R,R); y=random.uniform(-R,R); r=math.hypot(x,y)
-    if r<PLAT+15 or r>R*0.9: continue
-    h=elev(x,y)
-    if h<4 or h>26: continue
-    sc=random.uniform(.9,1.7)
-    put(cyl(0.7*sc,4*sc,(x,y,h+2*sc),v=6),Mtrunk)
-    bpy.ops.mesh.primitive_cone_add(vertices=7,radius1=3*sc,depth=8*sc,location=(x,y,h+6*sc));put(bpy.context.object,Mleaf,True)
-    placed+=1
+# ---------- the PUNK flask (purple beaker) + stalk into cloud ----------
+flask=sph(14,(0,0,GZ+16),seg=28,ring=18);flask.scale=(1,1,1.1);put(flask,M_purple,True)
+put(cyl(5,16,(0,0,GZ+34),v=20),M_purple)         # neck
+put(cyl(14,3,(0,0,GZ+2),v=28),M_grey)            # base
+CLOUD_BASE=GZ+44
+put(cyl(2.2,CLOUD_BASE+40-(GZ+42),(0,0,(GZ+42+CLOUD_BASE+40)/2),v=12),M_grey)  # stalk up
 
+# ---------- giant CLOUD (column + mushroom cap) ----------
+def puff(cx,cy,cz,rr):
+    p=sph(rr,(cx,cy,cz),seg=18,ring=12);p.scale=(1,1,.82);put(p,M_cloud,True)
+# column
+for i in range(7):
+    z=CLOUD_BASE+40+i*22;rr=12+i*2
+    for j in range(3):
+        a=random.uniform(0,tau);puff(math.cos(a)*rr*0.4,math.sin(a)*rr*0.4,z,rr)
+# mushroom cap
+CAP=CLOUD_BASE+40+7*22+30
+for i in range(26):
+    a=random.uniform(0,tau);d=random.uniform(0,105)
+    puff(math.cos(a)*d,math.sin(a)*d,CAP+random.uniform(-16,16)-(d*0.12),random.uniform(22,40))
 
-# ================= THOUSAND SUNNY (offshore) =================
-def thousand_sunny(cx,cy,wz):
-    Mhull=mat("Hull",(0.42,0.20,0.10),.7); Mtrim=mat("Trim",(0.85,0.78,0.3),.5)
-    Mdeck=mat("Deck",(0.24,0.58,0.22),.85); Mlion=mat("Lion",(1.0,0.78,0.15),.5,emit=(1,0.65,0.1),es=2)
-    Mmane=mat("Mane",(0.90,0.30,0.10),.6); Msail=mat("Sail",(0.97,0.93,0.84),.9); Mmast=mat("Mast",(0.30,0.18,0.10),.8)
-    L,W,H=90,26,18
-    hull=sph(1,(cx,cy,wz+3),seg=36,ring=22); hull.scale=(L*0.5,W*0.5,H*0.5); put(hull,Mhull,True)
-    g=cyl(1,2,(cx,cy,wz+H*0.42),v=44); g.scale=(L*0.5,W*0.49,1); put(g,Mtrim)
-    deck=cyl(1,1.4,(cx,cy,wz+H*0.46),v=44); deck.scale=(L*0.45,W*0.43,1); put(deck,Mdeck)
-    bx=cx+L*0.5
-    head=sph(11,(bx,cy,wz+H*0.55),seg=26,ring=18); put(head,Mlion,True)
-    for i in range(10):
-        a=i/10*tau
-        bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=3.4,depth=9,
-            location=(bx-2,cy+math.cos(a)*10,wz+H*0.55+math.sin(a)*10),
-            rotation=(0,math.radians(-90),a)); put(bpy.context.object,Mmane,True)
-    for mx,mh in [(cx+8,52),(cx-20,42)]:
-        put(cyl(1.7,mh,(mx,cy,wz+H*0.42+mh/2),v=10),Mmast)
-        put(box(0.6,W*0.72,mh*0.56,(mx,cy,wz+H*0.42+mh*0.6)),Msail)
-    put(box(L*0.16,W*0.52,12,(cx-L*0.22,cy,wz+H*0.5+6)),Mhull)
-    put(cyl(10,2,(cx-L*0.2,cy,wz+H*0.9),v=18),Mtrim)
-thousand_sunny(0,-(R+30),1)
+# ---------- EGG (Punk Records) on TOP of the cloud ----------
+EGGZ=CAP+70
+egg=sph(46,(0,0,EGGZ),seg=48,ring=36);egg.scale=(1,1,1.12);put(egg,M_eggwhite,True).name="PunkRecords_Egg"
+# green interior cap at the jagged opening (top)
+gi=sph(40,(0,0,EGGZ+8),seg=32,ring=20);gi.scale=(1,1,.5);put(gi,M_green,True)
+for i in range(6): palm(random.uniform(-18,18),random.uniform(-18,18),EGGZ+28,0.5)
+# jagged pink crown around the opening
+for i in range(18):
+    a=i/18*tau;c=cone(7,20,(math.cos(a)*40,math.sin(a)*40,EGGZ+30),v=4)
+    c.rotation_euler=(math.radians(10),0,a);put(c,M_eggpink,True)
+# grey tech structure arcing over the top
+for rr,zz in [(44,28),(40,40),(34,50)]:
+    bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=2.2,major_segments=10,minor_segments=6,
+        location=(0,0,EGGZ+zz),rotation=(math.radians(16*(rr/44)),0,rr));put(bpy.context.object,M_grey)
+for i in range(7):
+    a=i/7*tau+0.3;put(box(5,5,8,(math.cos(a)*44,math.sin(a)*44,EGGZ+34)),M_grey)
 
+# ---------- marine ships on the sea ----------
+def ship(cx,cy,ang):
+    h=sph(1,(cx,cy,1),seg=20,ring=12);h.scale=(16,6,5);h.rotation_euler=(0,0,ang);put(h,M_hull,True)
+    mx=cx;my=cy
+    put(cyl(0.7,22,(mx,my,12),v=8),M_trunk)
+    s=box(0.4,9,13,(mx,my,13));s.rotation_euler=(0,0,ang);put(s,M_sail)
+for i in range(9):
+    a=i/9*tau+0.2;d=random.uniform(R_BASE+60,R_BASE+180)
+    ship(math.cos(a)*d,math.sin(a)*d,a)
 
-# ================= PORT (south coast) =================
-def port(cx,cy):
-    Mquay=mat("Quay",(0.52,0.54,0.58),.8); Mpier=mat("Pier",(0.34,0.24,0.14),.85); Mcrane=mat("Crane",(0.82,0.62,0.12),.5,.4)
-    put(box(150,74,6,(cx,cy,Z-1)),Mquay)
-    for dx in (-48,0,48): put(box(11,86,3,(cx+dx,cy-72,2)),Mpier)
-    for dx in (-46,46):
-        put(cyl(2.4,34,(cx+dx,cy-6,Z+16),v=8),Mcrane); put(box(30,3.4,3.4,(cx+dx-10,cy-6,Z+32)),Mcrane)
-        put(cyl(1.2,14,(cx+dx-24,cy-6,Z+24),v=6),Mcrane)
-port(0, -(PLAT+95))
-
-# ================= FRONTIER / OLD-TECH SCRAP (east, old half) =================
-def frontier(cx,cy):
-    Mrust=mat("Rust",(0.46,0.28,0.15),.92); Mrust2=mat("Rust2",(0.34,0.32,0.29),.88); Mold=mat("OldDome",(0.56,0.5,0.42),.9)
-    d=sph(44,(cx,cy,Z+8),seg=28,ring=18); d.scale=(1,1,.58); put(d,Mold,True)
-    bpy.ops.mesh.primitive_torus_add(major_radius=44,minor_radius=1.4,location=(cx,cy,Z+12)); put(bpy.context.object,Mrust)
-    for i in range(22):
-        a=random.uniform(0,tau); rr=random.uniform(12,66); x=cx+math.cos(a)*rr; y=cy+math.sin(a)*rr
-        sz=random.uniform(3,10); put(box(sz,sz*random.uniform(.6,1.5),sz*random.uniform(.5,1.3),(x,y,Z+sz*0.4)),random.choice([Mrust,Mrust2]))
-    for i in range(7):
-        a=random.uniform(0,tau); x=cx+math.cos(a)*48; y=cy+math.sin(a)*48
-        put(cyl(2.2,random.uniform(16,30),(x,y,Z+11),v=8),Mrust)
-frontier(PLAT+80, 60)
-
-# ================= IRON GIANT (Emet) =================
-def iron_giant(cx,cy,gz,s=1.0):
-    Mm=mat("GiantMetal",(0.28,0.31,0.36),.55,.6); Md=mat("GiantDark",(0.13,0.15,0.19),.7,.5)
-    Me=mat("GiantEye",(0.95,0.85,0.3),.3,emit=(1,0.82,0.15),es=7)
-    def S(v): return v*s
-    for dx in (-14,14):
-        put(cyl(S(7),S(58),(cx+dx,cy,gz+S(29)),v=12),Md); put(box(S(20),S(24),S(10),(cx+dx,cy+S(4),gz+S(3))),Md)
-    put(box(S(48),S(30),S(56),(cx,cy,gz+S(88))),Mm)
-    put(box(S(56),S(36),S(12),(cx,cy,gz+S(118))),Md)
-    for dx in (-34,34):
-        put(cyl(S(6.5),S(64),(cx+dx,cy,gz+S(84)),v=12),Mm); put(sph(S(9),(cx+dx,cy,gz+S(50))),Md,True)
-    put(sph(S(18),(cx,cy,gz+S(140)),seg=24,ring=16),Mm,True)
-    put(box(S(9),S(14),S(26),(cx,cy,gz+S(166))),Md)        # key crest
-    put(box(S(24),S(3),S(4),(cx,cy-S(17),gz+S(140))),Me)   # glowing eye band
-iron_giant(30, -220, elev(30,-220)+2, s=1.9)
-
-print("CITY_BUILDINGS",count)
+# ---------- export ----------
 bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/egghead.blend")
+for _p in PROTOS: bpy.data.objects.remove(_p,do_unlink=True)
 for o in bpy.data.objects:o.select_set(o.type=='MESH' and o.name!="Ocean")
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/egghead-island.glb",export_format='GLB',
-    use_selection=True,export_apply=False,export_yup=True)
+    use_selection=True,export_apply=False,export_yup=True,export_gpu_instances=True)
 print("DONE_GLB")
