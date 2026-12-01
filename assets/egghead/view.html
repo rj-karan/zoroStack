@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Egghead build preview</title>
+<style>html,body{margin:0;height:100%;background:#0b1626;overflow:hidden;font:13px system-ui,sans-serif;color:#cfe3f5}
+#hud{position:fixed;left:12px;top:10px;opacity:.7;pointer-events:none}#hud b{color:#9fd}</style>
+</head><body>
+<div id="hud"><b>Egghead — bloom</b><br>drag to orbit · scroll to zoom</div>
+<canvas id="c"></canvas>
+<script type="module">
+import * as T from '../vendor/three.module.min.js';
+import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
+import {RoomEnvironment} from '../vendor/environments/RoomEnvironment.js';
+
+const canvas=document.querySelector('#c');
+const renderer=new T.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=T.LinearSRGBColorSpace;   // composite does ACES + sRGB itself
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+
+const scene=new T.Scene();scene.fog=new T.Fog(0x9fcfe8,1100,3000);
+const camera=new T.PerspectiveCamera(45,1,.1,6000);
+
+// sky
+const sky=new T.Mesh(new T.SphereGeometry(3200,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+ uniforms:{top:{value:new T.Color(0x1b63c4)},bot:{value:new T.Color(0xe8f3fb)}},
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
+ fragmentShader:'uniform vec3 top,bot;varying vec3 p;void main(){float h=clamp(.5+normalize(p).y,0.,1.);gl_FragColor=vec4(mix(bot,top,h),1.);}'}));
+scene.add(sky);
+
+const pmrem=new T.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+try{scene.environmentIntensity=0.35;}catch(e){}
+scene.add(new T.HemisphereLight(0xcfe8ff,0x4a5f52,.45));
+const sun=new T.DirectionalLight(0xffe9c6,3.8);sun.position.set(-240,230,120);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sc=sun.shadow.camera;sc.left=-620;sc.right=620;sc.top=620;sc.bottom=-620;sc.near=1;sc.far=1600;
+sun.shadow.bias=-0.0004;sun.shadow.normalBias=1.2;scene.add(sun);
+
+const sea=new T.Mesh(new T.CircleGeometry(1500,96).rotateX(-Math.PI/2),
+ new T.MeshStandardMaterial({color:0x0b3a56,roughness:.08,metalness:0}));
+sea.position.y=-0.2;sea.receiveShadow=true;scene.add(sea);
+
+let target=new T.Vector3(),radius=160;
+new GLTFLoader().load('./egghead-island.glb?v=8',g=>{
+ const m=g.scene;scene.add(m);
+ m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ const box=new T.Box3().setFromObject(m);box.getCenter(target);
+ radius=box.getSize(new T.Vector3()).length()*0.85;frame();
+},undefined,e=>{document.querySelector('#hud').innerHTML='Load error: '+e.message;});
+
+// ---------- bloom pipeline (bright-pass + separable blur + ACES composite) ----------
+const DPR=renderer.getPixelRatio();
+const rt=(s)=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,colorSpace:T.LinearSRGBColorSpace,samples:s||0});
+const sceneRT=rt(4), brightRT=rt(), blurA=rt(), blurB=rt();
+const fsScene=new T.Scene(), fsCam=new T.Camera();
+const quad=new T.Mesh(new T.PlaneGeometry(2,2));fsScene.add(quad);
+const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}';
+const uv='vec2 uv=gl_FragCoord.xy/res;';
+function pass(frag,uni){return new T.ShaderMaterial({uniforms:uni,vertexShader:VS,fragmentShader:frag});}
+const U={res:{value:new T.Vector2()},texel:{value:new T.Vector2()}};
+const brightM=pass(`uniform sampler2D tS;uniform vec2 res;uniform float thr;void main(){${uv}vec3 c=texture2D(tS,uv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float f=max(0.,l-thr);gl_FragColor=vec4(c*f/max(l,1e-4),1.);}`,{tS:{value:sceneRT.texture},res:U.res,thr:{value:1.6}});
+const blurM=pass(`uniform sampler2D tS;uniform vec2 res;uniform vec2 dir;void main(){${uv}vec2 t=dir/res;vec3 s=texture2D(tS,uv).rgb*0.227;
+ s+=texture2D(tS,uv+t*1.3846).rgb*0.316;s+=texture2D(tS,uv-t*1.3846).rgb*0.316;
+ s+=texture2D(tS,uv+t*3.2308).rgb*0.070;s+=texture2D(tS,uv-t*3.2308).rgb*0.070;gl_FragColor=vec4(s,1.);}`,{tS:{value:null},res:U.res,dir:{value:new T.Vector2()}});
+const compM=pass(`uniform sampler2D tS;uniform sampler2D tB;uniform vec2 res;uniform float str;
+ vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
+ void main(){${uv}vec3 c=texture2D(tS,uv).rgb+texture2D(tB,uv).rgb*str;c=aces(c*1.15);
+ c=pow(c,vec3(1./2.2));gl_FragColor=vec4(c,1.);}`,{tS:{value:sceneRT.texture},tB:{value:blurA.texture},res:U.res,str:{value:0.5}});
+
+function drawQuad(mat,targetRT){quad.material=mat;renderer.setRenderTarget(targetRT||null);renderer.render(fsScene,fsCam);}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const pw=Math.floor(w*DPR),ph=Math.floor(h*DPR);sceneRT.setSize(pw,ph);
+ const bw=Math.floor(pw/2),bh=Math.floor(ph/2);brightRT.setSize(bw,bh);blurA.setSize(bw,bh);blurB.setSize(bw,bh);
+ U.res.value.set(pw,ph);frame();}
+addEventListener('resize',resize);
+
+// orbit
+let yaw=.7,pitch=.5;
+function frame(){const x=Math.cos(pitch)*Math.sin(yaw),y=Math.sin(pitch),z=Math.cos(pitch)*Math.cos(yaw);
+ camera.position.set(target.x+x*radius,target.y+y*radius,target.z+z*radius);camera.lookAt(target);}
+let drag=null,auto=true;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};auto=false;});
+addEventListener('pointerup',()=>drag=null);
+addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.005;pitch=Math.max(.05,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*.005));frame();});
+addEventListener('wheel',e=>{radius=Math.max(30,Math.min(1600,radius*(1+Math.sign(e.deltaY)*.08)));frame();},{passive:true});
+resize();
+
+function render(){
+ // 1. scene -> sceneRT (linear HDR)
+ renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);
+ // 2. bright pass -> brightRT
+ U.res.value.set(brightRT.width,brightRT.height);drawQuad(brightM,brightRT);
+ // 3. blur ping-pong
+ let src=brightRT;
+ for(let i=0;i<3;i++){
+  blurM.uniforms.tS.value=src.texture;blurM.uniforms.dir.value.set(1,0);drawQuad(blurM,blurA);
+  blurM.uniforms.tS.value=blurA.texture;blurM.uniforms.dir.value.set(0,1);drawQuad(blurM,blurB);
+  src=blurB;
+ }
+ compM.uniforms.tB.value=src.texture;
+ // 4. composite -> screen
+ U.res.value.set(sceneRT.width,sceneRT.height);drawQuad(compM,null);
+}
+(function loop(){requestAnimationFrame(loop);if(auto){yaw+=.0022;frame();}render();})();
+</script></body></html>

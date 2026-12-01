@@ -65,3 +65,9 @@ Character/setting research for this expansion is recorded in [research/README.md
 `src/journey.js` now authors 24 original camera poses, continuous position/heading/pitch/lens interpolation and a critically damped scroll controller. The existing Swarm `forest-motion.js` controller was read as a movement reference; the DogFood project was not edited. `src/adventure.js` blends subject tracking and coordinates the ship with journey progress. The poster and GLB camera clip were regenerated. Live lens changes and subject tracking are implemented in JavaScript; the GLB has a fixed-lens camera clip. No additional library or downloaded asset was used.
 
 Measurements and new captures: `docs/CINEMATIC-VERIFICATION.md`, `docs/cinematic-verification.json`, `docs/cinematic-firefox-verification.json` and the existing `docs/screenshots/` directory. The camera tests are in `scripts/test-journey.mjs`; rendering checks use the existing Chromium/Firefox scripts.
+
+---
+## Egghead island rebuild (assets/egghead/)
+`assets/egghead/build.py` is a parametric Blender script producing `egghead-island.glb`, an independent fan-art interpretation of One Piece's Egghead (jungle cliff island, colourful town, cloud column, the egg-shaped Punk Records on top, marine ships), composed from the anime reference stills the owner supplied. `view.html` is a standalone Three.js preview with a bloom pass.
+
+The town buildings instance geometry from a third-party "One Piece Egghead Arc" building pack the owner provided locally (kept out of git under `extern/`, which `build.py` reads to rebuild). That pack shipped without a licence file; before any public release, confirm its licence and add the creator's attribution here. One Piece and Egghead are © Eiichiro Oda / Shueisha / Toei; this is an unofficial fan study.
