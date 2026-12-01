@@ -34,8 +34,10 @@ def elev(x,y):
     r=math.hypot(x,y); mask=1-ss(R*0.6,R,r)
     if r<PLAT: return Z + N.noise(Vector((x*.04,y*.04,0)))*0.5
     p=Vector((x*.009,y*.009,1.3))
+    ang=math.atan2(y,x)
+    mtn=max(0.0, 0.5+0.5*math.cos(ang-2.3))**2        # mountains concentrated to the NW
     base=N.fractal(p,1.0,2.0,6); ridg=(1-abs(N.turbulence(p*0.7,5,False)))
-    h=base*28 + (ridg**2)*70*ss(PLAT,R*0.75,r)
+    h=base*15 + (ridg**2)*82*mtn*ss(PLAT,R*0.72,r) + N.noise(p*2.2)*6   # rolling plains + arc mountains
     h=h*mask - (1-mask)*40
     if r<PLAT+45:
         k=ss(PLAT,PLAT+45,r); h=Z*(1-k)+h*k
@@ -140,6 +142,70 @@ while placed<120 and tries<2500:
     put(cyl(0.7*sc,4*sc,(x,y,h+2*sc),v=6),Mtrunk)
     bpy.ops.mesh.primitive_cone_add(vertices=7,radius1=3*sc,depth=8*sc,location=(x,y,h+6*sc));put(bpy.context.object,Mleaf,True)
     placed+=1
+
+
+# ================= THOUSAND SUNNY (offshore) =================
+def thousand_sunny(cx,cy,wz):
+    Mhull=mat("Hull",(0.42,0.20,0.10),.7); Mtrim=mat("Trim",(0.85,0.78,0.3),.5)
+    Mdeck=mat("Deck",(0.24,0.58,0.22),.85); Mlion=mat("Lion",(1.0,0.78,0.15),.5,emit=(1,0.65,0.1),es=2)
+    Mmane=mat("Mane",(0.90,0.30,0.10),.6); Msail=mat("Sail",(0.97,0.93,0.84),.9); Mmast=mat("Mast",(0.30,0.18,0.10),.8)
+    L,W,H=90,26,18
+    hull=sph(1,(cx,cy,wz+3),seg=36,ring=22); hull.scale=(L*0.5,W*0.5,H*0.5); put(hull,Mhull,True)
+    g=cyl(1,2,(cx,cy,wz+H*0.42),v=44); g.scale=(L*0.5,W*0.49,1); put(g,Mtrim)
+    deck=cyl(1,1.4,(cx,cy,wz+H*0.46),v=44); deck.scale=(L*0.45,W*0.43,1); put(deck,Mdeck)
+    bx=cx+L*0.5
+    head=sph(11,(bx,cy,wz+H*0.55),seg=26,ring=18); put(head,Mlion,True)
+    for i in range(10):
+        a=i/10*tau
+        bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=3.4,depth=9,
+            location=(bx-2,cy+math.cos(a)*10,wz+H*0.55+math.sin(a)*10),
+            rotation=(0,math.radians(-90),a)); put(bpy.context.object,Mmane,True)
+    for mx,mh in [(cx+8,52),(cx-20,42)]:
+        put(cyl(1.7,mh,(mx,cy,wz+H*0.42+mh/2),v=10),Mmast)
+        put(box(0.6,W*0.72,mh*0.56,(mx,cy,wz+H*0.42+mh*0.6)),Msail)
+    put(box(L*0.16,W*0.52,12,(cx-L*0.22,cy,wz+H*0.5+6)),Mhull)
+    put(cyl(10,2,(cx-L*0.2,cy,wz+H*0.9),v=18),Mtrim)
+thousand_sunny(0,-(R+30),1)
+
+
+# ================= PORT (south coast) =================
+def port(cx,cy):
+    Mquay=mat("Quay",(0.52,0.54,0.58),.8); Mpier=mat("Pier",(0.34,0.24,0.14),.85); Mcrane=mat("Crane",(0.82,0.62,0.12),.5,.4)
+    put(box(150,74,6,(cx,cy,Z-1)),Mquay)
+    for dx in (-48,0,48): put(box(11,86,3,(cx+dx,cy-72,2)),Mpier)
+    for dx in (-46,46):
+        put(cyl(2.4,34,(cx+dx,cy-6,Z+16),v=8),Mcrane); put(box(30,3.4,3.4,(cx+dx-10,cy-6,Z+32)),Mcrane)
+        put(cyl(1.2,14,(cx+dx-24,cy-6,Z+24),v=6),Mcrane)
+port(0, -(PLAT+95))
+
+# ================= FRONTIER / OLD-TECH SCRAP (east, old half) =================
+def frontier(cx,cy):
+    Mrust=mat("Rust",(0.46,0.28,0.15),.92); Mrust2=mat("Rust2",(0.34,0.32,0.29),.88); Mold=mat("OldDome",(0.56,0.5,0.42),.9)
+    d=sph(44,(cx,cy,Z+8),seg=28,ring=18); d.scale=(1,1,.58); put(d,Mold,True)
+    bpy.ops.mesh.primitive_torus_add(major_radius=44,minor_radius=1.4,location=(cx,cy,Z+12)); put(bpy.context.object,Mrust)
+    for i in range(22):
+        a=random.uniform(0,tau); rr=random.uniform(12,66); x=cx+math.cos(a)*rr; y=cy+math.sin(a)*rr
+        sz=random.uniform(3,10); put(box(sz,sz*random.uniform(.6,1.5),sz*random.uniform(.5,1.3),(x,y,Z+sz*0.4)),random.choice([Mrust,Mrust2]))
+    for i in range(7):
+        a=random.uniform(0,tau); x=cx+math.cos(a)*48; y=cy+math.sin(a)*48
+        put(cyl(2.2,random.uniform(16,30),(x,y,Z+11),v=8),Mrust)
+frontier(PLAT+80, 60)
+
+# ================= IRON GIANT (Emet) =================
+def iron_giant(cx,cy,gz,s=1.0):
+    Mm=mat("GiantMetal",(0.28,0.31,0.36),.55,.6); Md=mat("GiantDark",(0.13,0.15,0.19),.7,.5)
+    Me=mat("GiantEye",(0.95,0.85,0.3),.3,emit=(1,0.82,0.15),es=7)
+    def S(v): return v*s
+    for dx in (-14,14):
+        put(cyl(S(7),S(58),(cx+dx,cy,gz+S(29)),v=12),Md); put(box(S(20),S(24),S(10),(cx+dx,cy+S(4),gz+S(3))),Md)
+    put(box(S(48),S(30),S(56),(cx,cy,gz+S(88))),Mm)
+    put(box(S(56),S(36),S(12),(cx,cy,gz+S(118))),Md)
+    for dx in (-34,34):
+        put(cyl(S(6.5),S(64),(cx+dx,cy,gz+S(84)),v=12),Mm); put(sph(S(9),(cx+dx,cy,gz+S(50))),Md,True)
+    put(sph(S(18),(cx,cy,gz+S(140)),seg=24,ring=16),Mm,True)
+    put(box(S(9),S(14),S(26),(cx,cy,gz+S(166))),Md)        # key crest
+    put(box(S(24),S(3),S(4),(cx,cy-S(17),gz+S(140))),Me)   # glowing eye band
+iron_giant(30, -220, elev(30,-220)+2, s=1.9)
 
 print("CITY_BUILDINGS",count)
 bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/egghead.blend")
