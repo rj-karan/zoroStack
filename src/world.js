@@ -3,7 +3,7 @@ import {mergeGeometries} from '../assets/vendor/utils/BufferGeometryUtils.js';
 import {C,materials,paint,add,sphere,cylinder,ring,rod,tube,roundedBox,label,batchWorld} from './geometry.js?v=4';
 import {createZoro} from './zoro.js?v=5';
 import {createAdventure} from './adventure.js?v=14';
-import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=24';
+import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=26';
 import {createSeaFleet} from './fleet.js?v=13';
 import {createEggheadMachines} from './creatures.js?v=14';
 import {GLTFLoader} from '../assets/vendor/loaders/GLTFLoader.js';
@@ -16,16 +16,18 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  const moving=[],clock={value:0};
  // Load the external Egghead building pack; place its models, tinted to the city palette.
  let OPB=[],OPTREE=null;
- const OPCOL=[0x7fd4e0,0xf4a6c0,0xf5d76e,0x9fe0c0,0xf0a07a,0x8fc0f0,0xbfa8e8,0x8fd080,0xff9ec4,0x8ad6b0];
+ const OPCOL=[0x1f9e86,0xc85a7d,0xd9a52a,0x2f9b57,0xc96a3a,0x2f6fb0,0x7a4fb0,0x2b8f4f,0xcf5f88,0x2f8f6b];
  try{
   const opg=await new GLTFLoader().loadAsync('assets/egghead/op-assets.glb');
   opg.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();let nm=o.name;for(let p=o.parent;p;p=p.parent)nm+=' '+p.name;if(/OPTREE|Tree/.test(nm))OPTREE=o;else OPB.push(o);}});
  }catch(e){console.warn('op-assets load failed; using procedural buildings',e);}
+ if(OPTREE){(Array.isArray(OPTREE.material)?OPTREE.material:[OPTREE.material]).forEach(m=>{if(m&&m.color)m.color.multiplyScalar(0.6);});}
  function placeOP(x,z,targetH,yaw=0,hex){
   if(!OPB.length)return null;
-  const src=OPB[(random()*OPB.length)|0],bb=src.geometry.boundingBox,nh=Math.max(.01,bb.max.y-bb.min.y);
+  const src=OPB[(random()*OPB.length)|0],bb=src.geometry.boundingBox,nh=Math.max(.01,bb.max.y-bb.min.y),nw=Math.max(.01,bb.max.x-bb.min.x,bb.max.z-bb.min.z);
   const mat=new T.MeshStandardMaterial({color:new T.Color(hex!==undefined?hex:OPCOL[(random()*OPCOL.length)|0]),roughness:.5,metalness:.12});
-  const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(targetH/nh);m.position.set(x,1.7,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+  let s=targetH/nh;if(nw*s>12)s=12/nw;
+  const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(s);m.position.set(x,1.7,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
  }
  function cloudPuff(parent,position,scale,color,segments=24){
   const shape=new T.SphereGeometry(1,segments,Math.round(segments*.65)),v=shape.attributes.position;
@@ -164,7 +166,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  // Shared, curved palm prototypes with individual tapered leaflets.
  const palmPositions=[];
  for(let i=0;i<(low?36:52);i++){
-  const a=i*2.39996,r=21+random()*16,x=Math.cos(a)*r,z=Math.sin(a)*r*.78;
+  const a=i*2.39996,r=96+random()*52,x=Math.cos(a)*r,z=Math.sin(a)*r*.80;
   if(Math.hypot(x-9,z-24)<6||Math.abs(x)<4&&z>0||buildingPositions.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+1.5))continue;
   palmPositions.push([x,1.7,z]);
  }
