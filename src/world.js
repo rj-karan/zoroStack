@@ -3,7 +3,7 @@ import {mergeGeometries} from '../assets/vendor/utils/BufferGeometryUtils.js';
 import {C,materials,paint,add,sphere,cylinder,ring,rod,tube,roundedBox,label,batchWorld} from './geometry.js?v=4';
 import {createZoro} from './zoro.js?v=5';
 import {createAdventure} from './adventure.js?v=14';
-import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=30';
+import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=31';
 import {createSeaFleet} from './fleet.js?v=13';
 import {createEggheadMachines} from './creatures.js?v=14';
 import {GLTFLoader} from '../assets/vendor/loaders/GLTFLoader.js';
@@ -79,7 +79,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  }
  const crownGeometry=new T.BufferGeometry();crownGeometry.setAttribute('position',new T.Float32BufferAttribute(crownPositions,3));crownGeometry.setAttribute('color',new T.Float32BufferAttribute(crownColours,3));crownGeometry.setAttribute('uv',new T.Float32BufferAttribute(crownUV,2));crownGeometry.setIndex(crownIndices);crownGeometry.computeVertexNormals();
  const crown=new T.Mesh(crownGeometry,materials.earth);crown.name='Organic_Fabriophase_Crown';crown.receiveShadow=true;world.add(crown);
- const mega=createMegaFabriophase(world,{low,OPB,OPCOL,OPTREE});
+ const mega=createMegaFabriophase(world,{low,OPB,OPCOL});
  // Fine enamel promenades, not flat dirt. Inlaid stripes follow the curve.
  function road(points,width,color){
   const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),v=[],uv=[],ix=[];
@@ -190,7 +190,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  const palmBark=assemble(prototype),palmLeaves=assemble(fronds);materials.foliage.side=T.DoubleSide;materials.foliage.forceSinglePass=true;
  materials.foliage.onBeforeCompile=shader=>{shader.uniforms.islandClock=clock;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float islandClock;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=smoothstep(4.,6.4,position.y)*.07*sin(islandClock*.7+position.z);');};
  const trunkBatch=new T.InstancedMesh(palmBark,materials.earth,palmPositions.length),leafBatch=new T.InstancedMesh(palmLeaves,materials.foliage,palmPositions.length),dummy=new T.Object3D();trunkBatch.name='Egghead_Palm_Trunks';leafBatch.name='Egghead_Palm_Fronds';
- palmPositions.forEach((p,i)=>{dummy.position.set(...p);dummy.rotation.y=random()*Math.PI*2;const s=.8+random()*.4;dummy.scale.setScalar(s);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);leafBatch.setMatrixAt(i,dummy.matrix);});world.add(trunkBatch,leafBatch);trunkBatch.receiveShadow=true;leafBatch.castShadow=false;trunkBatch.visible=leafBatch.visible=!OPTREE;
+ palmPositions.forEach((p,i)=>{dummy.position.set(...p);dummy.rotation.y=random()*Math.PI*2;const s=.8+random()*.4;dummy.scale.setScalar(s);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);leafBatch.setMatrixAt(i,dummy.matrix);});world.add(trunkBatch,leafBatch);trunkBatch.receiveShadow=true;leafBatch.castShadow=false;
  // Colourful garden islands and small engineering details along the sidewalks.
  for(let i=0;i<50;i++){
   const a=i*2.4,r=10+random()*26,x=Math.cos(a)*r,z=Math.sin(a)*r*.78;
