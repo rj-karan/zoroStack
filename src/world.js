@@ -3,9 +3,10 @@ import {mergeGeometries} from '../assets/vendor/utils/BufferGeometryUtils.js';
 import {C,materials,paint,add,sphere,cylinder,ring,rod,tube,roundedBox,label,batchWorld} from './geometry.js?v=4';
 import {createZoro} from './zoro.js?v=5';
 import {createAdventure} from './adventure.js?v=14';
-import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=16';
+import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=24';
 import {createSeaFleet} from './fleet.js?v=13';
 import {createEggheadMachines} from './creatures.js?v=14';
+import {GLTFLoader} from '../assets/vendor/loaders/GLTFLoader.js';
 
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -13,6 +14,19 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  const world=new T.Group();world.name='EGGHEAD_FUTURE_ISLAND';scene.add(world);
  let seed=6648;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  const moving=[],clock={value:0};
+ // Load the external Egghead building pack; place its models, tinted to the city palette.
+ let OPB=[],OPTREE=null;
+ const OPCOL=[0x7fd4e0,0xf4a6c0,0xf5d76e,0x9fe0c0,0xf0a07a,0x8fc0f0,0xbfa8e8,0x8fd080,0xff9ec4,0x8ad6b0];
+ try{
+  const opg=await new GLTFLoader().loadAsync('assets/egghead/op-assets.glb');
+  opg.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();let nm=o.name;for(let p=o.parent;p;p=p.parent)nm+=' '+p.name;if(/OPTREE|Tree/.test(nm))OPTREE=o;else OPB.push(o);}});
+ }catch(e){console.warn('op-assets load failed; using procedural buildings',e);}
+ function placeOP(x,z,targetH,yaw=0,hex){
+  if(!OPB.length)return null;
+  const src=OPB[(random()*OPB.length)|0],bb=src.geometry.boundingBox,nh=Math.max(.01,bb.max.y-bb.min.y);
+  const mat=new T.MeshStandardMaterial({color:new T.Color(hex!==undefined?hex:OPCOL[(random()*OPCOL.length)|0]),roughness:.5,metalness:.12});
+  const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(targetH/nh);m.position.set(x,1.7,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+ }
  function cloudPuff(parent,position,scale,color,segments=24){
   const shape=new T.SphereGeometry(1,segments,Math.round(segments*.65)),v=shape.attributes.position;
   for(let i=0;i<v.count;i++){
@@ -61,7 +75,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  }
  const crownGeometry=new T.BufferGeometry();crownGeometry.setAttribute('position',new T.Float32BufferAttribute(crownPositions,3));crownGeometry.setAttribute('color',new T.Float32BufferAttribute(crownColours,3));crownGeometry.setAttribute('uv',new T.Float32BufferAttribute(crownUV,2));crownGeometry.setIndex(crownIndices);crownGeometry.computeVertexNormals();
  const crown=new T.Mesh(crownGeometry,materials.earth);crown.name='Organic_Fabriophase_Crown';crown.receiveShadow=true;world.add(crown);
- const mega=createMegaFabriophase(world,{low});
+ const mega=createMegaFabriophase(world,{low,OPB,OPCOL,OPTREE});
  // Fine enamel promenades, not flat dirt. Inlaid stripes follow the curve.
  function road(points,width,color){
   const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),v=[],uv=[],ix=[];
@@ -91,7 +105,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
   return g;
  }
  const buildingPositions=[[-21,18,5,12,C.cyan],[-27,-2,4,16,C.pink],[-17,-13,5.3,14,C.yellow],[22,12,5.5,15,C.mint],[29,-7,4.5,18,C.cream],[10,-16,5.3,16,C.coral],[-30,-18,3.4,11,C.green],[24,-21,3.4,12,C.yellow],[-5,-25,4.5,15,C.cyan]];
- for(let i=0;i<buildingPositions.length;i++){saucer(...buildingPositions[i],i);if(i%3===0)await tick();}
+ for(let i=0;i<buildingPositions.length;i++){const b=buildingPositions[i];placeOP(b[0],b[1],b[3],random()*6.28,b[4])||saucer(...b,i);if(i%3===0)await tick();}
  // The large purple central silhouette seen beneath the cloud platform.
  const pear=new T.Group();pear.name='PUNK_Power_Plant';pear.position.set(0,1.7,-12);world.add(pear);
  const profile=[[1.7,0],[2.2,2],[5.0,4],[6.2,7],[6.0,10],[5.2,13],[3.8,15],[1.8,16],[1.2,17]].map(p=>new T.Vector2(...p));
@@ -116,10 +130,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  for(let i=0;i<32;i++){
   const a=i*2.39996,r=17+random()*17,x=Math.cos(a)*r,z=Math.sin(a)*r*.75;
   if(Math.abs(x)<10&&z>0||buildingPositions.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+2)||Math.hypot(x-9,z-24)<7||Math.hypot(x,z+12)<8)continue;
-  const g=new T.Group();g.position.set(x,1.7,z);g.name='City_Residence_'+i;world.add(g);const h=3+random()*5.5,radius=1.25+random()*1.3,color=[C.coral,C.blue,C.yellow,C.mint,C.pink,C.purple][i%6];
-  cylinder(g,[0,h/2,0],radius,h,C.cream,radius*1.05,24);sphere(g,[0,h,0],[radius,radius*.7,radius],color,materials.enamel,20);ring(g,[0,h*.65,0],radius*1.03,.08,color,'y',32);
-  for(let j=0;j<4;j++)porthole(g,j*Math.PI/2,h*.65,.25,radius*1.02);
-  if(i%3===0){rod(g,[0,h+radius*.6,0],[0,h+radius+1,0],.045,C.gold);sphere(g,[0,h+radius+1,0],[.16,.16,.16],color);}
+  placeOP(x,z,4+random()*7,random()*6.28,[C.coral,C.blue,C.yellow,C.mint,C.pink,C.purple][i%6]);
  }
  // Star antenna, translucent greenhouse and the luminous VEGA sign.
  const star=new T.Group();star.name='Star_Antenna';star.position.set(-16,1.7,26);world.add(star);
@@ -147,10 +158,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  const towers=[[-12,-24],[-20,-21],[-9,-14],[-8,-6],[16,-23],[19,-15],[34,-1],[-33,5],[16,2],[-12,13]];
  for(let i=0;i<towers.length;i++){
   const [x,z]=towers[i];if(buildingPositions.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+1.3))continue;
-  const g=new T.Group();g.name='Detail_Tower_'+i;g.position.set(x,1.7,z);world.add(g);const h=7+i%4*1.5,colour=[C.blue,C.coral,C.mint,C.purple][i%4];
-  add(g,roundedBox(2.3,h,2.3,.28),C.cream,[0,h/2,0]);
-  for(let j=0;j<4;j++){add(g,roundedBox(2.38,.65,2.38,.14),colour,[0,2+j*(h-2)/4,0]);add(g,roundedBox(.9,.3,.08,.04),C.cyan,[0,2.9+j*(h-2)/4,1.2]);}
-  sphere(g,[0,h,0],[1.35,.55,1.35],colour);rod(g,[0,h+.4,0],[0,h+1.8,0],.035,C.gold);sphere(g,[0,h+1.9,0],[.14,.14,.14],C.coral);
+  placeOP(x,z,8+i%4*2,random()*6.28,[C.blue,C.coral,C.mint,C.purple][i%4]);
  }
  await tick();onProgress('Growing the tropical gardens…');
  // Shared, curved palm prototypes with individual tapered leaflets.
