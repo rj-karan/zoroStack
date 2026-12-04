@@ -2,7 +2,7 @@ import './music.js?v=5';
 import {createPortfolioWorld} from './portfolio.js?v=13';
 import * as T from '../assets/vendor/three.module.min.js';
 import {RoomEnvironment} from '../assets/vendor/environments/RoomEnvironment.js';
-import {createEgghead,createOcean} from './world.js?v=27';
+import {createEgghead,createOcean} from './world.js?v=28';
 import {destinations,chapterIndex,TOUR_SECONDS,updateCamera,advanceJourney,cameraPose} from './journey.js?v=14';
 
 const canvas=document.querySelector('#world'),loading=document.querySelector('#loading-copy'),enter=document.querySelector('#explore'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),query=new URLSearchParams(location.search);
@@ -20,7 +20,7 @@ function setUI(){
 }
 function applyExhibitFocus(){
  if(!focusStop||focusBlend<.001)return;
- const [x,y,z]=focusStop.position,scale=y>100?1:.48,look=new T.Vector3(x,y+4.1*scale,z),p=new T.Vector3(x,y+4.5*scale,z+11.7*scale);
+ const [x,y,z]=focusStop.position,scale=y>100?1:.48,look=new T.Vector3(x,y+4.1*scale,z),p=new T.Vector3(x,y+6.5*scale,z+13.5*scale);
  if(innerWidth<700)p.sub(look).multiplyScalar(1.52).add(look);
  const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p,look,new T.Vector3(0,1,0)));
  camera.position.lerp(p,focusBlend);camera.quaternion.slerp(q,focusBlend);camera.fov=T.MathUtils.lerp(camera.fov,innerWidth<700?59:46,focusBlend);camera.updateProjectionMatrix();camera.updateMatrixWorld();

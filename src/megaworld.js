@@ -168,7 +168,7 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
  // Egghead's shore mixes giant palms with broad, tiered and young tropical trees.
  for(let i=0;i<(low?900:1400);i++){
   const a=i*2.3999632,r=120+random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r*.802;
-  if(x < -142 && z>10 && z<82||!sightlineClear(x,z))continue;
+  if(x < -142 && z>10 && z<82||!sightlineClear(x,z)||!exhibitClearance(x,z,22))continue;
   const giantPalm=i%7===0,type=i%3;
   if(!giantPalm){
    treeSpots.push([x,z]);
