@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "title": "Gitea (go-gitea/gitea) — Terraform state exposure, CVSS 7.5",
+    "summary": "Credited reporter. Found that Gitea's Terraform state registry let anyone download state files (which hold cloud keys and database passwords) from public organisations without logging in. Traced the root cause, reproduced on fresh instances with canary secrets, and proposed a membership-based fix (CWE-200, CWE-276). Accepted by the maintainers.",
+    "date": "2026-10-01",
+    "url": "https://github.com/go-gitea/gitea/security/advisories/GHSA-3cvh-6hw9-9g7w",
+    "published": true
+  },
+  {
+    "title": "TinaCMS (next-tinacms-s3) — unrestricted upload, CWE-434",
+    "summary": "Credited reporter. Found presigned S3 upload links issued without a signed Content-Type, letting a logged-in user upload HTML/SVG/JS that runs in the browser. Patched in 24.0.5; advisory published with credit.",
+    "date": "2026-01-01",
+    "url": "https://github.com/advisories/GHSA-xcx5-6m4q-6rgp",
+    "published": true
+  }
+]

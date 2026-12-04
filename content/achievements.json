@@ -1,1 +1,37 @@
-[]
+[
+  {
+    "title": "Global Winner (1st place) — SecLeaf CTF 2026",
+    "summary": "First place in SecLeaf CTF 2026, a 24-hour international Jeopardy CTF.",
+    "date": "2026-10-01",
+    "url": "",
+    "published": true
+  },
+  {
+    "title": "Winner — Breach Point '26 Attack & Defense CTF (AXIOS '26, PSG Tech)",
+    "summary": "Winner of the Breach Point Attack and Defense CTF at AXIOS '26, PSG Tech, with team BeyondBug.",
+    "date": "2026-09-01",
+    "url": "",
+    "published": true
+  },
+  {
+    "title": "2nd place — SPECTRONA CTF 2026 Semi-Finals",
+    "summary": "Second place in the SPECTRONA CTF 2026 semi-finals (HacksterSec & NFSU Guwahati); qualified for the finals.",
+    "date": "2026-08-01",
+    "url": "",
+    "published": true
+  },
+  {
+    "title": "Top 5% — Hack The Box Cyber Apocalypse 2026",
+    "summary": "Ranked 310 of 6,744 in HTB Cyber Apocalypse CTF 2026. Platinum on Hack The Box, Top 4% on TryHackMe.",
+    "date": "2026-03-01",
+    "url": "",
+    "published": true
+  },
+  {
+    "title": "Finalist — Smart India Hackathon 2026",
+    "summary": "Built CRISPR, a cyber risk quantification platform, for Smart India Hackathon 2026.",
+    "date": "2026-02-01",
+    "url": "",
+    "published": true
+  }
+]
