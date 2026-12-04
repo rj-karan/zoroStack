@@ -166,7 +166,7 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
  }
  let palms=0,pods=0,spreadingTrees=0,umbrellaTrees=0,youngTrees=0,giantPalms=0;
  // Egghead's shore mixes giant palms with broad, tiered and young tropical trees.
- for(let i=0;i<(low?900:1400);i++){
+ for(let i=0;i<(low?440:760);i++){
   const a=i*2.3999632,r=112+random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r*.802;
   if(x < -142 && z>10 && z<82||!sightlineClear(x,z)||!exhibitClearance(x,z,22))continue;
   const giantPalm=i%7===0,type=i%3;
@@ -235,7 +235,7 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
   rocks.push([x,-12+random()*2,z,2+random()*3,12+random()*4,2+random()*3,i%4?0x5b5a4b:0x77705a,a]);
  }
  // Sparse rounded technology rises through the trees; the central city is hand built.
- for(let i=0;i<60;i++){
+ for(let i=0;i<36;i++){
   const a=i*2.3999632,r=48+random()*68,x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
   if(Math.hypot(x-1,z-20)<13||x < -62 && z>20||!sightlineClear(x,z))continue;
   const h=8+random()*13,w=2+random()*1.6,c=[C.cyan,C.mint,C.pink,C.yellow,C.coral][i%5];pods++;
@@ -284,7 +284,7 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
  const lineGeometry=new T.BufferGeometry();lineGeometry.setAttribute('position',new T.Float32BufferAttribute(gridPoints,3));
  grid.add(new T.LineSegments(lineGeometry,new T.LineBasicMaterial({color:0x72c7bc,transparent:true,opacity:.18,depthWrite:false})));
  let detailedBuildings=0;
- for(let i=0;i<96;i++){
+ for(let i=0;i<56;i++){
   const a=i*2.3999632,r=26+(i*17%92),x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
   if(!exhibitClearance(x,z,13)||!sightlineClear(x,z)||Math.hypot(x,z)<30)continue;
   placeOPB(district,x,z,10+random()*14,random()*6.28);detailedBuildings++;
