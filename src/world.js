@@ -3,7 +3,7 @@ import {mergeGeometries} from '../assets/vendor/utils/BufferGeometryUtils.js';
 import {C,materials,paint,add,sphere,cylinder,ring,rod,tube,roundedBox,label,batchWorld} from './geometry.js?v=4';
 import {createZoro} from './zoro.js?v=5';
 import {createAdventure} from './adventure.js?v=14';
-import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=26';
+import {createMegaFabriophase,ISLAND_RADII} from './megaworld.js?v=27';
 import {createSeaFleet} from './fleet.js?v=13';
 import {createEggheadMachines} from './creatures.js?v=14';
 import {GLTFLoader} from '../assets/vendor/loaders/GLTFLoader.js';
@@ -22,11 +22,13 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
   opg.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();let nm=o.name;for(let p=o.parent;p;p=p.parent)nm+=' '+p.name;if(/OPTREE|Tree/.test(nm))OPTREE=o;else OPB.push(o);}});
  }catch(e){console.warn('op-assets load failed; using procedural buildings',e);}
  if(OPTREE){(Array.isArray(OPTREE.material)?OPTREE.material:[OPTREE.material]).forEach(m=>{if(m&&m.color)m.color.multiplyScalar(0.6);});}
+ const placedW=[];
  function placeOP(x,z,targetH,yaw=0,hex){
   if(!OPB.length)return null;
   const src=OPB[(random()*OPB.length)|0],bb=src.geometry.boundingBox,nh=Math.max(.01,bb.max.y-bb.min.y),nw=Math.max(.01,bb.max.x-bb.min.x,bb.max.z-bb.min.z);
   const mat=new T.MeshStandardMaterial({color:new T.Color(hex!==undefined?hex:OPCOL[(random()*OPCOL.length)|0]),roughness:.5,metalness:.12});
   let s=targetH/nh;if(nw*s>12)s=12/nw;
+  const foot=nw*s*0.5+3;for(const q of placedW)if(Math.hypot(q[0]-x,q[1]-z)<q[2]+foot)return null;placedW.push([x,z,foot]);
   const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(s);m.position.set(x,1.7,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
  }
  function cloudPuff(parent,position,scale,color,segments=24){
@@ -107,7 +109,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
   return g;
  }
  const buildingPositions=[[-21,18,5,12,C.cyan],[-27,-2,4,16,C.pink],[-17,-13,5.3,14,C.yellow],[22,12,5.5,15,C.mint],[29,-7,4.5,18,C.cream],[10,-16,5.3,16,C.coral],[-30,-18,3.4,11,C.green],[24,-21,3.4,12,C.yellow],[-5,-25,4.5,15,C.cyan]];
- for(let i=0;i<buildingPositions.length;i++){const b=buildingPositions[i];placeOP(b[0],b[1],b[3],random()*6.28,b[4])||saucer(...b,i);if(i%3===0)await tick();}
+ for(let i=0;i<buildingPositions.length;i++){const b=buildingPositions[i];placeOP(b[0],b[1],b[3],random()*6.28,b[4]);if(i%3===0)await tick();}
  // The large purple central silhouette seen beneath the cloud platform.
  const pear=new T.Group();pear.name='PUNK_Power_Plant';pear.position.set(0,1.7,-12);world.add(pear);
  const profile=[[1.7,0],[2.2,2],[5.0,4],[6.2,7],[6.0,10],[5.2,13],[3.8,15],[1.8,16],[1.2,17]].map(p=>new T.Vector2(...p));
@@ -166,7 +168,7 @@ export async function createEgghead(scene,{low=false,onProgress=()=>{}}={}){
  // Shared, curved palm prototypes with individual tapered leaflets.
  const palmPositions=[];
  for(let i=0;i<(low?36:52);i++){
-  const a=i*2.39996,r=96+random()*52,x=Math.cos(a)*r,z=Math.sin(a)*r*.80;
+  const a=i*2.39996,r=150+random()*110,x=Math.cos(a)*r,z=Math.sin(a)*r*.80;
   if(Math.hypot(x-9,z-24)<6||Math.abs(x)<4&&z>0||buildingPositions.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+1.5))continue;
   palmPositions.push([x,1.7,z]);
  }

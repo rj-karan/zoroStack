@@ -3,7 +3,7 @@ import {C,materials,add,ring,rod,sphere,cylinder,roundedBox,tube,label} from './
 import {exhibitStops} from './exhibit-route.js?v=14';
 
 // Egghead's Fabriophase is a compact city inside a rocky, wooded shoreline.
-export const ISLAND_RADII={x:172,z:138};
+export const ISLAND_RADII={x:300,z:240};
 const random=(()=>{let seed=260917;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
 const painted=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
 function palmLeaf(){
@@ -153,7 +153,7 @@ function bubbleHabitat(parent,x,z,colour,n){
  return g;
 }
 export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],OPTREE=null}={}){
- const district=new T.Group();district.name='FABRIOPHASE_FOREST_AND_CITY';world.add(district);const treeSpots=[];
+ const district=new T.Group();district.name='FABRIOPHASE_FOREST_AND_CITY';world.add(district);const treeSpots=[];const placedB=[];
  const canopyLeaves=[],canopyCores=[],forestTrunks=[],forestBranches=[],understoryLeaves=[],trunks=[],fronds=[],rocks=[],roofs=[],columns=[],windows=[],antennae=[],grass=[],moss=[];
  function placeOPB(parent,x,z,targetH,yaw,hex){
   if(!OPB.length)return null;
@@ -161,12 +161,13 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
   const bb=src.geometry.boundingBox,nh=Math.max(.01,bb.max.y-bb.min.y),nw=Math.max(.01,bb.max.x-bb.min.x,bb.max.z-bb.min.z);
   const mat=new T.MeshStandardMaterial({color:new T.Color(hex!==undefined?hex:OPCOL[(random()*OPCOL.length)|0]),roughness:.5,metalness:.12});
   let s=targetH/nh;if(nw*s>13)s=13/nw;
+  const foot=nw*s*0.5+3;for(const q of placedB)if(Math.hypot(q[0]-x,q[1]-z)<q[2]+foot)return null;placedB.push([x,z,foot]);
   const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(s);m.position.set(x,1.7,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
  }
  let palms=0,pods=0,spreadingTrees=0,umbrellaTrees=0,youngTrees=0,giantPalms=0;
  // Egghead's shore mixes giant palms with broad, tiered and young tropical trees.
- for(let i=0;i<(low?470:660);i++){
-  const a=i*2.3999632,r=94+random()*62,x=Math.cos(a)*r,z=Math.sin(a)*r*.802;
+ for(let i=0;i<(low?900:1400);i++){
+  const a=i*2.3999632,r=120+random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r*.802;
   if(x < -142 && z>10 && z<82||!sightlineClear(x,z))continue;
   const giantPalm=i%7===0,type=i%3;
   if(!giantPalm){
@@ -234,11 +235,11 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
   rocks.push([x,-12+random()*2,z,2+random()*3,12+random()*4,2+random()*3,i%4?0x5b5a4b:0x77705a,a]);
  }
  // Sparse rounded technology rises through the trees; the central city is hand built.
- for(let i=0;i<34;i++){
-  const a=i*2.3999632,r=52+random()*40,x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
+ for(let i=0;i<60;i++){
+  const a=i*2.3999632,r=80+random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
   if(Math.hypot(x-1,z-20)<13||x < -62 && z>20||!sightlineClear(x,z))continue;
   const h=8+random()*13,w=2+random()*1.6,c=[C.cyan,C.mint,C.pink,C.yellow,C.coral][i%5];pods++;
-  if(!placeOPB(district,x,z,h+4,random()*6.28,c)){
+  placeOPB(district,x,z,h+4,random()*6.28,c);if(false){
   columns.push([x,2+h/2,z,w*.55,h,w*.55,C.cream]);
   roofs.push([x,2+h,z,w*1.35,w*.65,w*1.35,c]);
   windows.push([x,2+h*.66,z+w*.57,w*.28,.45,.1,0x267aa0]);
@@ -264,7 +265,7 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
   if(!OPTREE.geometry.boundingBox)OPTREE.geometry.computeBoundingBox();
   const tbb=OPTREE.geometry.boundingBox,tnh=Math.max(.01,tbb.max.y-tbb.min.y),dummy=new T.Object3D();
   const tbatch=new T.InstancedMesh(OPTREE.geometry,OPTREE.material,treeSpots.length);tbatch.name='Egghead_Zip_Forest';
-  treeSpots.forEach((p,i)=>{dummy.position.set(p[0],1.7,p[1]);dummy.rotation.y=random()*Math.PI*2;dummy.scale.setScalar((8+random()*5)/tnh);dummy.updateMatrix();tbatch.setMatrixAt(i,dummy.matrix);});
+  treeSpots.forEach((p,i)=>{const sc=(12+random()*8)/tnh;dummy.position.set(p[0],1.7-sc*tnh*0.5,p[1]);dummy.rotation.y=random()*Math.PI*2;dummy.scale.setScalar(sc);dummy.updateMatrix();tbatch.setMatrixAt(i,dummy.matrix);});
   tbatch.castShadow=true;tbatch.receiveShadow=true;district.add(tbatch);
  }
  if(columns.length)instances(district,'Fabriophase_Satellite_Columns',new T.CylinderGeometry(1,1,1,16),columns);
@@ -283,10 +284,10 @@ export function createMegaFabriophase(world,{low=false,OPB=[],OPCOL=[0xffffff],O
  const lineGeometry=new T.BufferGeometry();lineGeometry.setAttribute('position',new T.Float32BufferAttribute(gridPoints,3));
  grid.add(new T.LineSegments(lineGeometry,new T.LineBasicMaterial({color:0x72c7bc,transparent:true,opacity:.18,depthWrite:false})));
  let detailedBuildings=0;
- for(let i=0;i<52;i++){
-  const a=i*2.3999632,r=28+(i*17%60),x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
+ for(let i=0;i<96;i++){
+  const a=i*2.3999632,r=38+(i*19%185),x=Math.cos(a)*r,z=Math.sin(a)*r*.82;
   if(!exhibitClearance(x,z,13)||!sightlineClear(x,z)||Math.hypot(x,z)<30)continue;
-  (placeOPB(district,x,z,10+random()*14,random()*6.28)||detailBuilding(district,x,z,i));detailedBuildings++;
+  placeOPB(district,x,z,10+random()*14,random()*6.28);detailedBuildings++;
  }
  let habitats=0;
  for(const [x,z,c] of [[-46,49,C.cyan],[39,54,C.pink],[-3,68,C.yellow]]){
